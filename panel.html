@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kali Tournament Manager</title>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Mono:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+
+  <style>
+    :root {
+      --kali-primary: #557CE4;
+      --kali-secondary: #48C9B0;
+      --kali-dark: #0F1419;
+      --kali-darker: #0A0E12;
+      --kali-light: #E6E6E6;
+      --kali-accent: #FF6B6B;
+      --terminal-green: #00FF00;
+      --status-pending: #ff9800;
+      --status-active: #4caf50;
+      --status-completed: #2196f3;
+      --status-cancelled: #f44336;
+    }
+    
+    body {
+      margin: 0;
+      font-family: 'Ubuntu Mono', 'Share Tech Mono', monospace;
+      background-color: var(--kali-darker);
+      color: var(--kali-light);
+      overflow-x: hidden;
+    }
+
+    .matrix-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      opacity: 0.1;
+    }
+
+    .terminal {
+      width: 90%;
+      max-width: 1200px;
+      margin: 30px auto;
+      background-color: rgba(15, 20, 25, 0.9);
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      border: 1px solid var(--kali-primary);
+      position: relative;
+      z-index: 1;
+      backdrop-filter: blur(5px);
+    }
+
+    .terminal-header {
+      background: linear-gradient(90deg, var(--kali-darker) 0%, var(--kali-dark) 100%);
+      color: var(--kali-light);
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--kali-primary);
+    }
+
+    .terminal-title {
+      font-size: 16px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--kali-secondary);
+    }
+
+    .terminal-controls {
+      display: flex;
+      gap: 10px;
+    }
+
+    .terminal-control {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.2);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 8px;
+      color: transparent;
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
+    .terminal-control:hover {
+      color: white;
+    }
+
+    .close { background-color: var(--kali-accent); }
+    .minimize { background-color: var(--kali-secondary); }
+    .maximize { background-color: var(--terminal-green); }
+
+    .app-header {
+      background: linear-gradient(90deg, rgba(85,124,228,0.2) 0%, rgba(72,201,176,0.2) 100%);
+      color: white;
+      padding: 20px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(85,124,228,0.3);
+    }
+
+    .logo {
+      font-size: 24px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--kali-primary);
+      text-shadow: 0 0 10px rgba(85, 124, 228, 0.5);
+    }
+
+    .logo i {
+      font-size: 28px;
+      color: var(--kali-secondary);
+    }
+
+    .profile-container {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .profile-name {
+      font-weight: bold;
+      color: var(--kali-secondary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .profile-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 100%;
+      background-color: var(--kali-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: var(--kali-primary);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      border: 1px solid var(--kali-primary);
+      box-shadow: 0 0 10px rgba(85, 124, 228, 0.3);
+    }
+
+    .profile-icon:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 15px rgba(85, 124, 228, 0.5);
+      color: var(--kali-secondary);
+    }
+
+    .container {
+      padding: 20px;
+    }
+
+    .section-title {
+      font-size: 24px;
+      margin-bottom: 20px;
+      color: var(--kali-primary);
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      text-shadow: 0 0 5px rgba(85, 124, 228, 0.3);
+    }
+
+    .section-title i {
+      font-size: 28px;
+      color: var(--kali-secondary);
+    }
+
+    .history-box {
+      background-color: rgba(10, 14, 18, 0.5);
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 30px;
+      min-height: 200px;
+      border: 1px solid rgba(85, 124, 228, 0.2);
+    }
+
+    .create-btn {
+      background: linear-gradient(135deg, var(--kali-primary) 0%, var(--kali-secondary) 100%);
+      color: white;
+      padding: 12px 24px;
+      font-size: 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      box-shadow: 0 4px 15px rgba(72, 201, 176, 0.3);
+      position: relative;
+      overflow: hidden;
+      font-family: 'Ubuntu Mono', monospace;
+    }
+
+    .create-btn:hover {
+      box-shadow: 0 6px 20px rgba(72, 201, 176, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .create-btn:active {
+      transform: translateY(0);
+    }
+
+    .create-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+      transition: 0.5s;
+    }
+
+    .create-btn:hover::before {
+      left: 100%;
+    }
+
+    .tournament {
+      background-color: rgba(15, 20, 25, 0.7);
+      padding: 15px;
+      border-radius: 6px;
+      margin-bottom: 15px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      position: relative;
+      border: 1px solid rgba(85, 124, 228, 0.2);
+      transition: all 0.3s ease;
+    }
+
+    .tournament:hover {
+      border-color: var(--kali-primary);
+      box-shadow: 0 0 15px rgba(85, 124, 228, 0.3);
+      transform: translateY(-3px);
+    }
+
+    .tournament-icon {
+      font-size: 24px;
+      color: var(--kali-primary);
+    }
+
+    .tournament-info {
+      flex-grow: 1;
+    }
+
+    .tournament-title {
+      font-weight: bold;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--kali-secondary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .tournament-meta {
+      font-size: 14px;
+      color: var(--kali-light);
+      opacity: 0.8;
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .tournament-meta i {
+      color: var(--kali-primary);
+      margin-right: 5px;
+    }
+
+    .tournament-status {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .status-pending { background-color: var(--status-pending); color: white; }
+    .status-active { background-color: var(--status-active); color: white; }
+    .status-completed { background-color: var(--status-completed); color: white; }
+    .status-cancelled { background-color: var(--status-cancelled); color: white; }
+
+    .tournament-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .action-btn {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      border: none;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      transition: all 0.3s ease;
+    }
+
+    .action-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+
+    .action-btn:active {
+      transform: translateY(0);
+    }
+
+    .view-btn { 
+      background-color: var(--kali-primary); 
+      color: white; 
+    }
+    .view-btn:hover {
+      background-color: #3a5fc8;
+    }
+    .edit-btn { 
+      background-color: var(--kali-secondary); 
+      color: var(--kali-dark); 
+    }
+    .edit-btn:hover {
+      background-color: #3db39e;
+    }
+    .delete-btn { 
+      background-color: var(--kali-accent); 
+      color: white; 
+    }
+    .delete-btn:hover {
+      background-color: #e05555;
+    }
+
+    .loading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--kali-light);
+      opacity: 0.8;
+    }
+
+    .loading i {
+      animation: spin 1s linear infinite;
+      color: var(--kali-primary);
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      padding: 40px 0;
+      color: var(--kali-light);
+      opacity: 0.6;
+      text-align: center;
+    }
+
+    .empty-state i {
+      font-size: 48px;
+      color: var(--kali-primary);
+      opacity: 0.5;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.7);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-content {
+      background-color: var(--kali-dark);
+      padding: 20px;
+      border-radius: 8px;
+      width: 90%;
+      max-width: 500px;
+      max-height: 80vh;
+      overflow-y: auto;
+      border: 1px solid var(--kali-primary);
+      box-shadow: 0 0 20px rgba(85, 124, 228, 0.5);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      border-bottom: 1px solid rgba(85, 124, 228, 0.3);
+      padding-bottom: 10px;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: bold;
+      color: var(--kali-primary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .close-modal {
+      font-size: 24px;
+      cursor: pointer;
+      color: var(--kali-light);
+      transition: all 0.3s ease;
+    }
+
+    .close-modal:hover {
+      color: var(--kali-accent);
+      transform: rotate(90deg);
+    }
+
+    .modal-body {
+      margin-bottom: 20px;
+    }
+
+    .detail-row {
+      margin-bottom: 15px;
+      padding-bottom: 15px;
+      border-bottom: 1px dashed rgba(85, 124, 228, 0.2);
+    }
+
+    .detail-label {
+      font-weight: bold;
+      color: var(--kali-secondary);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-size: 14px;
+    }
+
+    .detail-value {
+      margin-top: 5px;
+      color: var(--kali-light);
+      font-size: 16px;
+    }
+
+    .players-list {
+      margin-top: 10px;
+      padding-left: 20px;
+      border-left: 2px solid var(--kali-primary);
+    }
+
+    .players-list div {
+      margin-bottom: 5px;
+      position: relative;
+      padding-left: 15px;
+    }
+
+    .players-list div::before {
+      content: '>';
+      position: absolute;
+      left: 0;
+      color: var(--kali-secondary);
+    }
+
+    .blink {
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .terminal-line {
+      display: block;
+      margin: 15px auto;
+      width: 80%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--kali-primary), transparent);
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="matrix-bg" class="matrix-bg"></canvas>
+  
+  <div class="terminal">
+    <div class="terminal-header">
+      <div class="terminal-title">ROOT@MOBE:~</div>
+      <div class="terminal-controls">
+        <div class="terminal-control close" title="Close">✕</div>
+        <div class="terminal-control minimize" title="Minimize">─</div>
+        <div class="terminal-control maximize" title="Maximize">□</div>
+      </div>
+    </div>
+
+    <div class="app-header">
+      <div class="logo">
+        <i class="fas fa-trophy"></i>
+        
+      </div>
+      <div class="profile-container" id="profile-container">
+        <span class="profile-name" id="profile-name">USER</span>
+        <div class="profile-icon" id="profile-icon">
+          <i class="fas fa-user-secret"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="section-title">
+        <i class="fas fa-history"></i>
+        <span>Tournament History</span>
+      </div>
+      
+      <div class="history-box" id="history">
+        <div class="loading">
+          <i class="fas fa-spinner"></i>
+          <span>Loading tournament data...</span>
+        </div>
+      </div>
+
+      <button class="create-btn" onclick="window.location.href='tour.html'">
+        <i class="fas fa-plus"></i>
+        Create New Tournament
+      </button>
+    </div>
+  </div>
+
+  <!-- Tournament Details Modal -->
+  <div class="modal" id="tournament-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title" id="modal-title">Tournament Details</div>
+        <span class="close-modal" id="close-modal">&times;</span>
+      </div>
+      <div class="modal-body" id="modal-body">
+        Loading tournament details...
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Auth + DB -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { getDatabase, ref, onValue, remove } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBT626YNGEp6dV7A2zmrVHYmdWcAENr8S4",
+      authDomain: "vital-stack-436816-a8.firebaseapp.com",
+      databaseURL: "https://vital-stack-436816-a8-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "vital-stack-436816-a8",
+      storageBucket: "vital-stack-436816-a8.appspot.com",
+      messagingSenderId: "594421939298",
+      appId: "1:594421939298:web:d863189b750fc76ad3e53b",
+      measurementId: "G-45JDTREB0C"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    const profileIcon = document.getElementById('profile-icon');
+    const profileName = document.getElementById('profile-name');
+    const profileContainer = document.getElementById('profile-container');
+    const historyBox = document.getElementById('history');
+    const tournamentModal = document.getElementById('tournament-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalBody = document.getElementById('modal-body');
+    const closeModal = document.getElementById('close-modal');
+
+    // Close modal when clicking X or outside
+    closeModal.addEventListener('click', () => {
+      tournamentModal.style.display = 'none';
+    });
+
+    window.addEventListener('click', (event) => {
+      if (event.target === tournamentModal) {
+        tournamentModal.style.display = 'none';
+      }
+    });
+
+    // Format date
+    function formatDate(timestamp) {
+      if (!timestamp) return "Unknown";
+      try {
+        const date = new Date(timestamp);
+        return date.toLocaleString();
+      } catch (e) {
+        return "Invalid date";
+      }
+    }
+
+    // Normalize status for CSS class
+    function normalizeStatus(status) {
+      return (status || 'pending').toLowerCase();
+    }
+
+    // Show tournament details (exposed to global scope for edit/delete buttons)
+    window.showTournamentDetails = function(tournament, tournamentId) {
+      if (!tournament) {
+        modalBody.innerHTML = '<div class="detail-row">Error: Tournament data not found</div>';
+        tournamentModal.style.display = 'flex';
+        return;
+      }
+
+      modalTitle.textContent = tournament.mode ? `${tournament.mode.toUpperCase()} TOURNAMENT` : "TOURNAMENT DETAILS";
+      
+      // Normalize status for CSS class, keep original for display
+      const status = normalizeStatus(tournament.status);
+      const statusDisplay = (tournament.status || 'pending').toUpperCase();
+
+      let html = `
+        <div class="detail-row">
+          <div class="detail-label">Status</div>
+          <div class="detail-value">
+            <span class="tournament-status status-${status}">
+              ${statusDisplay}
+            </span>
+          </div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">Mode</div>
+          <div class="detail-value">${tournament.mode || 'N/A'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">Type</div>
+          <div class="detail-value">${tournament.type || 'N/A'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">Created On</div>
+          <div class="detail-value">${formatDate(tournament.timestamp)}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">Room ID</div>
+          <div class="detail-value">${tournament.roomid || 'N/A'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">Room Password</div>
+          <div class="detail-value">${tournament.roompass || 'N/A'}</div>
+        </div>
+      `;
+
+      // Show players based on mode
+      if (tournament.players) {
+        html += `<div class="detail-row">
+          <div class="detail-label">Participants</div>
+          <div class="detail-value">
+            <div class="players-list">`;
+
+        if (tournament.mode === '1v1') {
+          html += `
+            <div><strong>Player 1:</strong> ${tournament.players.player1 || 'N/A'}</div>
+            <div><strong>Player 2:</strong> ${tournament.players.player2 || 'N/A'}</div>
+          `;
+        } else if (tournament.mode === '2v2') {
+          html += `
+            <div><strong>Team 1:</strong></div>
+            <div>${tournament.players.team1?.[0] || 'N/A'}</div>
+            <div>${tournament.players.team1?.[1] || 'N/A'}</div>
+            <div><strong>Team 2:</strong></div>
+            <div>${tournament.players.team2?.[0] || 'N/A'}</div>
+            <div>${tournament.players.team2?.[1] || 'N/A'}</div>
+          `;
+        } else if (tournament.mode === 'squad') {
+          html += `
+            <div><strong>Your Squad:</strong></div>
+            <div>${tournament.players.team1?.[0] || 'N/A'}</div>
+            <div>${tournament.players.team1?.[1] || 'N/A'}</div>
+            <div>${tournament.players.team1?.[2] || 'N/A'}</div>
+            <div>${tournament.players.team1?.[3] || 'N/A'}</div>
+            <div><strong>Opponent Squad:</strong></div>
+            ${tournament.players.team2?.map(player => `<div>${player || 'N/A'}</div>`).join('') || '<div>N/A</div>'}
+          `;
+        }
+
+        html += `</div></div></div>`;
+      }
+
+      // Add action buttons
+      html += `
+        <div style="margin-top:20px; display:flex; gap:10px;">
+          <button class="action-btn edit-btn" onclick="editTournament('${tournamentId}')">
+            <i class="fas fa-edit"></i> Edit
+          </button>
+          <button class="action-btn delete-btn" onclick="deleteTournament('${tournamentId}')">
+            <i class="fas fa-trash"></i> Delete
+          </button>
+        </div>
+      `;
+
+      modalBody.innerHTML = html;
+      tournamentModal.style.display = 'flex';
+    };
+
+    // Edit tournament (placeholder)
+    window.editTournament = function(tournamentId) {
+      alert('[!] Access denied\nYou cannot edit this tournament\nTournament ID: ' + tournamentId);
+    };
+
+    // Delete tournament
+    window.deleteTournament = function(tournamentId) {
+      if (confirm('[!] WARNING\nAre you sure you want to delete this tournament?')) {
+        const userId = auth.currentUser?.uid;
+        if (userId) {
+          remove(ref(db, `tournaments/${userId}/${tournamentId}`))
+            .then(() => {
+              alert('[+] Success\nTournament deleted!');
+              tournamentModal.style.display = 'none';
+            })
+            .catch(error => {
+              console.error('Error deleting tournament:', error);
+              alert('[-] Error\nFailed to delete tournament');
+            });
+        }
+      }
+    };
+
+    // Store tournament data
+    let tournamentData = {};
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        // Set user name
+        profileName.textContent = user.displayName ? user.displayName.toUpperCase() : "User";
+        
+        // Set profile icon (using first letter of name if no photoURL)
+        if (user.photoURL) {
+          profileIcon.innerHTML = `<img src="${user.photoURL}" style="width:100%;height:100%;border-radius:100%;object-fit:cover;">`;
+        } else {
+          const initial = user.displayName ? user.displayName.charAt(0).toUpperCase() : "U";
+          profileIcon.innerHTML = `<span style="font-size:20px;font-weight:bold;">${initial}</span>`;
+        }
+
+        // Profile click handler
+        profileContainer.addEventListener("click", () => {
+          window.location.href = "profile.html";
+        });
+
+        // Terminal control buttons functionality
+        document.querySelector('.close').addEventListener('click', () => {
+          if(confirm('[!] Terminate session?')) {
+            window.close();
+          }
+        });
+        
+        document.querySelector('.minimize').addEventListener('click', () => {
+          alert('[!] Minimize functionality would go here');
+        });
+        
+        document.querySelector('.maximize').addEventListener('click', () => {
+          alert('[!] Maximize functionality would go here');
+        });
+
+        // Fetch user's tournament data
+        const userId = user.uid;
+        const userRef = ref(db, "tournaments/" + userId);
+
+        onValue(userRef, (snapshot) => {
+          const data = snapshot.val();
+          historyBox.innerHTML = "";
+          tournamentData = data || {}; // Store data
+
+          if (data) {
+            Object.entries(data).forEach(([key, tour]) => {
+              const tournament = document.createElement("div");
+              tournament.className = "tournament";
+              
+              // Determine tournament display name based on mode
+              let displayName = "";
+              if (tour.mode === '1v1') {
+                displayName = "1V1 DUEL";
+              } else if (tour.mode === '2v2') {
+                displayName = "2V2 TEAM BATTLE";
+              } else if (tour.mode === 'squad') {
+                displayName = "SQUAD MATCH";
+              } else {
+                displayName = "TOURNAMENT";
+              }
+              
+              // Normalize status for CSS class, keep original for display
+              const statusClass = `status-${normalizeStatus(tour.status)}`;
+              const statusText = (tour.status || 'pending').toUpperCase();
+              
+              tournament.innerHTML = `
+                <div class="tournament-icon">
+                  <i class="fas fa-trophy"></i>
+                </div>
+                <div class="tournament-info">
+                  <div class="tournament-title">
+                    ${displayName}
+                    <span class="tournament-status ${statusClass}">
+                      ${statusText}
+                    </span>
+                  </div>
+                  <div class="tournament-meta">
+                    <span><i class="far fa-calendar-alt"></i> ${formatDate(tour.timestamp)}</span>
+                    <span><i class="fas fa-users"></i> ${tour.mode || 'N/A'}</span>
+                    <span><i class="fas fa-flag"></i> ${tour.type || 'N/A'}</span>
+                  </div>
+                  <div class="tournament-actions">
+                    <button class="action-btn view-btn" data-tournament-id="${key}">
+                      <i class="fas fa-eye"></i> View Details
+                    </button>
+                  </div>
+                </div>
+              `;
+              historyBox.appendChild(tournament);
+
+              // Add event listener for View Details button
+              const viewButton = tournament.querySelector('.view-btn');
+              viewButton.addEventListener('click', () => {
+                showTournamentDetails(tournamentData[key], key);
+              });
+            });
+          } else {
+            historyBox.innerHTML = `
+              <div class="empty-state">
+                <i class="far fa-folder-open"></i>
+                <div>NO TOURNAMENTS FOUND</div>
+                <div style="font-size:14px;">Create your first tournament to get started</div>
+              </div>
+            `;
+          }
+        });
+      } 
+    });
+
+    // Matrix background effect
+    const canvas = document.getElementById('matrix-bg');
+    const ctx = canvas.getContext('2d');
+    
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    
+    const katakana = 'アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズブヅプエェケセテネヘメレヱゲゼデベペオォコソトノホモヨョロヲゴゾドボポヴッン';
+    const latin = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const nums = '0123456789';
+    const symbols = '!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~';
+    
+    const alphabet = katakana + latin + nums + symbols;
+    
+    const fontSize = 16;
+    const columns = canvas.width / fontSize;
+    
+    const rainDrops = [];
+    
+    for (let x = 0; x < columns; x++) {
+      rainDrops[x] = 1;
+    }
+    
+    const draw = () => {
+      ctx.fillStyle = 'rgba(10, 14, 18, 0.05)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      ctx.fillStyle = '#48C9B0';
+      ctx.font = fontSize + 'px monospace';
+      
+      for (let i = 0; i < rainDrops.length; i++) {
+        const text = alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+        ctx.fillText(text, i * fontSize, rainDrops[i] * fontSize);
+        
+        if (rainDrops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+          rainDrops[i] = 0;
+        }
+        rainDrops[i]++;
+      }
+    };
+    
+    setInterval(draw, 30);
+    
+    window.addEventListener('resize', () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+  </script>
+</body>
+</html>
